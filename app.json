@@ -22,6 +22,11 @@
     "android": {
       "package": "com.pianoquest.app"
     },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "backgroundColor": "#0B0B0F"
+    },
     "plugins": ["expo-av"],
     "experiments": {
       "typedRoutes": false

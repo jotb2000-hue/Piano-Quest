@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { Audio } from 'expo-av';
 import * as FileSystem from 'expo-file-system';
 import { Pitch } from '@/types';
@@ -7,13 +8,18 @@ import { renderToneBase64 } from './wav';
 /**
  * AudioEngine plays piano tones generated at runtime (see ./wav).
  *
- * Generated WAV clips are cached on disk keyed by their content so repeat
- * playback is instant. Callers use simple helpers: playNote, playChord,
- * playSequence. UI sound effects (correct/wrong/levelup) reuse the same synth.
+ * Generated WAV clips are cached so repeat playback is instant:
+ *  - native (iOS/Android): written to the on-disk cache directory.
+ *  - web: kept in memory as `data:` URIs (browsers have no FileSystem API).
+ *
+ * Callers use simple helpers: playNote, playChord, playSequence. UI sound
+ * effects (correct/wrong/levelup) reuse the same synth.
  */
 class AudioEngineImpl {
   private ready = false;
-  private cacheDir = `${FileSystem.cacheDirectory}pq-audio/`;
+  private isWeb = Platform.OS === 'web';
+  private cacheDir = `${FileSystem.cacheDirectory ?? ''}pq-audio/`;
+  private dataUris = new Map<string, string>();
   private active: Audio.Sound[] = [];
 
   async init(): Promise<void> {
@@ -24,9 +30,11 @@ class AudioEngineImpl {
         staysActiveInBackground: false,
         shouldDuckAndroid: true,
       });
-      await FileSystem.makeDirectoryAsync(this.cacheDir, { intermediates: true }).catch(
-        () => undefined,
-      );
+      if (!this.isWeb) {
+        await FileSystem.makeDirectoryAsync(this.cacheDir, { intermediates: true }).catch(
+          () => undefined,
+        );
+      }
       this.ready = true;
     } catch {
       // Audio is best-effort; never crash the app over it.
@@ -34,12 +42,23 @@ class AudioEngineImpl {
     }
   }
 
-  private async fileFor(key: string, render: () => string): Promise<string> {
+  /**
+   * Return a playable source URI for a given cache key, rendering the WAV only
+   * once. On web this is an in-memory `data:` URI; on native it's a file URI.
+   */
+  private async sourceFor(key: string, render: () => string): Promise<string> {
+    if (this.isWeb) {
+      let uri = this.dataUris.get(key);
+      if (!uri) {
+        uri = `data:audio/wav;base64,${render()}`;
+        this.dataUris.set(key, uri);
+      }
+      return uri;
+    }
     const uri = `${this.cacheDir}${key}.wav`;
     const info = await FileSystem.getInfoAsync(uri);
     if (!info.exists) {
-      const base64 = render();
-      await FileSystem.writeAsStringAsync(uri, base64, {
+      await FileSystem.writeAsStringAsync(uri, render(), {
         encoding: FileSystem.EncodingType.Base64,
       });
     }
@@ -70,7 +89,7 @@ class AudioEngineImpl {
     await this.init();
     const midi = midiOf(pitch);
     const key = `n-${midi}-${Math.round(duration * 100)}`;
-    const uri = await this.fileFor(key, () =>
+    const uri = await this.sourceFor(key, () =>
       renderToneBase64([frequencyOf(midi)], { duration }),
     );
     await this.playUri(uri);
@@ -83,7 +102,7 @@ class AudioEngineImpl {
     const duration = options.duration ?? 1.6;
     const strum = options.strum ?? 0;
     const key = `c-${midis.join('_')}-${Math.round(duration * 100)}-${Math.round(strum * 1000)}`;
-    const uri = await this.fileFor(key, () =>
+    const uri = await this.sourceFor(key, () =>
       renderToneBase64(midis.map(frequencyOf), { duration, strum }),
     );
     await this.playUri(uri);
@@ -103,7 +122,7 @@ class AudioEngineImpl {
   async playSuccess(): Promise<void> {
     await this.init();
     const key = 'sfx-success';
-    const uri = await this.fileFor(key, () =>
+    const uri = await this.sourceFor(key, () =>
       renderToneBase64([frequencyOf(76), frequencyOf(83), frequencyOf(88)], {
         duration: 0.5,
         strum: 0.05,
@@ -115,7 +134,7 @@ class AudioEngineImpl {
   async playError(): Promise<void> {
     await this.init();
     const key = 'sfx-error';
-    const uri = await this.fileFor(key, () =>
+    const uri = await this.sourceFor(key, () =>
       renderToneBase64([frequencyOf(54), frequencyOf(53)], { duration: 0.32 }),
     );
     await this.playUri(uri);
@@ -125,7 +144,7 @@ class AudioEngineImpl {
   async playFanfare(): Promise<void> {
     await this.init();
     const key = 'sfx-fanfare';
-    const uri = await this.fileFor(key, () =>
+    const uri = await this.sourceFor(key, () =>
       renderToneBase64(
         [60, 64, 67, 72].map(frequencyOf),
         { duration: 1.0, strum: 0.07 },
