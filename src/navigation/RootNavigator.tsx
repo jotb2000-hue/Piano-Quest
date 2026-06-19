@@ -10,6 +10,7 @@ import {
   BossBattleScreen,
   ChordDetailScreen,
   ChordListScreen,
+  EarGameScreen,
   EarTrainingScreen,
   HomeScreen,
   InversionDetailScreen,
@@ -82,6 +83,11 @@ export function RootNavigator() {
       <Stack.Screen name="ProgressionList" component={ProgressionListScreen} options={{ title: 'Progressions' }} />
       <Stack.Screen name="ProgressionDetail" component={ProgressionDetailScreen} options={{ title: 'Progression' }} />
       <Stack.Screen name="Producer" component={ProducerScreen} options={{ title: 'Producer Mode' }} />
+      <Stack.Screen
+        name="EarGame"
+        component={EarGameScreen}
+        options={{ title: 'Ear Training', presentation: 'fullScreenModal' }}
+      />
       <Stack.Screen name="Achievements" component={AchievementsScreen} options={{ title: 'Achievements' }} />
       <Stack.Screen
         name="BossBattle"

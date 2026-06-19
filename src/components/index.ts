@@ -8,4 +8,6 @@ export { ProgressRing } from './ProgressRing';
 export { PianoKeyboard } from './PianoKeyboard';
 export { KeySelector } from './KeySelector';
 export { MasteryMeter } from './MasteryMeter';
+export { SkillTree } from './SkillTree';
+export type { SkillNode } from './SkillTree';
 export { Confetti } from './Confetti';

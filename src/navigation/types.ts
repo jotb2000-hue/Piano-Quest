@@ -1,4 +1,5 @@
 import { NoteName } from '@/types';
+import { EarMode } from '@/game/challenges';
 
 export type RootStackParamList = {
   Tabs: undefined;
@@ -13,6 +14,7 @@ export type RootStackParamList = {
   BossBattle: { bossId: string };
   Achievements: undefined;
   PracticeSession: undefined;
+  EarGame: { mode: EarMode };
 };
 
 export type TabParamList = {

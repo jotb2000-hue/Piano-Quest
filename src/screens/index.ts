@@ -3,6 +3,7 @@ export { TrainScreen } from './TrainScreen';
 export { PracticeScreen } from './PracticeScreen';
 export { PracticeSessionScreen } from './PracticeSessionScreen';
 export { EarTrainingScreen } from './EarTrainingScreen';
+export { EarGameScreen } from './EarGameScreen';
 export { ProfileScreen } from './ProfileScreen';
 export { AchievementsScreen } from './AchievementsScreen';
 export { ScaleListScreen } from './ScaleListScreen';

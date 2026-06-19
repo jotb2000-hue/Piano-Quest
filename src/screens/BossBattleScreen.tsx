@@ -5,99 +5,14 @@ import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { Button, Card, Pill, Screen, Txt, XPBar } from '@/components';
 import { colors, radius, spacing } from '@/theme';
 import { BOSS_BY_ID } from '@/data/bosses';
-import { SCALES } from '@/data/scales';
-import { CHORDS } from '@/data/chords';
-import { PROGRESSIONS } from '@/data/progressions';
-import { CHORD_BY_ID } from '@/data/chords';
-import { NoteName } from '@/types';
-import { ALL_KEYS } from '@/music/notes';
-import { chordPitches, invert, progressionChords, scalePitches } from '@/music/theory';
 import { AudioEngine } from '@/audio/AudioEngine';
+import { buildBossChallenge, Challenge } from '@/game/challenges';
 import { useGameStore } from '@/store/useGameStore';
 import { useLevelInfo } from '@/store/selectors';
 import { useRewards } from '@/game/useRewards';
 import { RootStackParamList } from '@/navigation/types';
 
 const MAX_LIVES = 3;
-
-interface Challenge {
-  prompt: string;
-  play: () => void;
-  options: { id: string; label: string }[];
-  answerId: string;
-}
-
-function shuffle<T>(arr: T[]): T[] {
-  const c = [...arr];
-  for (let i = c.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [c[i], c[j]] = [c[j], c[i]];
-  }
-  return c;
-}
-
-function pick<T>(arr: T[]): T {
-  return arr[Math.floor(Math.random() * arr.length)];
-}
-
-/** Build a category-appropriate "identify by ear" challenge. */
-function buildChallenge(category: string): Challenge {
-  const key = pick(ALL_KEYS) as NoteName;
-
-  if (category === 'scales') {
-    const answer = pick(SCALES);
-    const pool = shuffle(SCALES.filter((s) => s.id !== answer.id)).slice(0, 3);
-    return {
-      prompt: 'Which scale is this?',
-      play: () => void AudioEngine.playSequence(scalePitches(answer, key), 200, 0.45),
-      options: shuffle([answer, ...pool]).map((s) => ({ id: s.id, label: s.label })),
-      answerId: answer.id,
-    };
-  }
-
-  if (category === 'inversions') {
-    const chord = pick(CHORDS.filter((c) => c.intervals.length >= 3));
-    const inversion = Math.floor(Math.random() * 3);
-    const labels = ['Root Position', '1st Inversion', '2nd Inversion'];
-    const pitches = invert(chordPitches(chord, key), inversion);
-    return {
-      prompt: 'Which inversion is this?',
-      play: () => void AudioEngine.playChord(pitches, { strum: 0.05 }),
-      options: labels.map((l, i) => ({ id: `${i}`, label: l })),
-      answerId: `${inversion}`,
-    };
-  }
-
-  if (category === 'gospel') {
-    const answer = pick(PROGRESSIONS);
-    const pool = shuffle(PROGRESSIONS.filter((p) => p.id !== answer.id)).slice(0, 3);
-    const chords = progressionChords(answer, key, CHORD_BY_ID);
-    return {
-      prompt: 'Which progression is this?',
-      play: async () => {
-        for (const c of chords) {
-          void AudioEngine.playChord(c.pitches, { duration: 0.9, strum: 0.03 });
-          await new Promise((r) => setTimeout(r, 780));
-        }
-      },
-      options: shuffle([answer, ...pool]).map((p) => ({ id: p.id, label: p.label })),
-      answerId: answer.id,
-    };
-  }
-
-  // default: chords
-  const pool = CHORDS.filter((c) =>
-    ['maj', 'min', 'dim', 'aug', 'maj7', 'min7', 'dom7', 'sus4'].includes(c.id),
-  );
-  const answer = pick(pool);
-  const distractors = shuffle(pool.filter((c) => c.id !== answer.id)).slice(0, 3);
-  return {
-    prompt: 'Name this chord',
-    play: () => void AudioEngine.playChord(chordPitches(answer, key), { strum: 0.03 }),
-    options: shuffle([answer, ...distractors]).map((c) => ({ id: c.id, label: c.label })),
-    answerId: answer.id,
-  };
-}
 
 export function BossBattleScreen() {
   const route = useRoute<RouteProp<RootStackParamList, 'BossBattle'>>();
@@ -117,7 +32,7 @@ export function BossBattleScreen() {
 
   const nextChallenge = useCallback(() => {
     if (!boss) return;
-    const c = buildChallenge(boss.category);
+    const c = buildBossChallenge(boss.category);
     setChallenge(c);
     setPicked(null);
     setTimeout(() => c.play(), 350);

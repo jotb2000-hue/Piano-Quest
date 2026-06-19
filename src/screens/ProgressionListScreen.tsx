@@ -2,53 +2,62 @@ import React from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Card, Pill, Screen, Txt } from '@/components';
+import { Card, ProgressRing, Screen, SkillNode, SkillTree, Txt } from '@/components';
 import { colors, spacing } from '@/theme';
 import { categoryColors } from '@/theme/colors';
 import { PROGRESSIONS } from '@/data/progressions';
+import { ALL_KEYS } from '@/music/notes';
+import { useGameStore } from '@/store/useGameStore';
 import { RootStackParamList } from '@/navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 export function ProgressionListScreen() {
   const navigation = useNavigation<Nav>();
+  const mastery = useGameStore((s) => s.mastery);
+
+  const nodes: SkillNode[] = PROGRESSIONS.map((prog) => {
+    const masteredKeys = ALL_KEYS.filter((k) => mastery[`prog:${prog.id}:${k}`]?.mastered).length;
+    return {
+      id: prog.id,
+      title: `${prog.label}  ·  ${prog.numerals}`,
+      subtitle: prog.description,
+      progress: masteredKeys / ALL_KEYS.length,
+      mastered: masteredKeys === ALL_KEYS.length,
+      badge: masteredKeys > 0 ? `${masteredKeys}/${ALL_KEYS.length}` : `+${prog.xp}`,
+      icon: '⛪',
+      accent: categoryColors[prog.category],
+    };
+  });
+
+  const mastered = nodes.filter((n) => n.mastered).length;
+  const overall =
+    nodes.reduce((sum, n) => sum + n.progress, 0) / Math.max(1, nodes.length);
 
   return (
     <Screen>
-      <View>
-        <Txt variant="overline" color={categoryColors.gospel}>
-          Skill Tree · Gospel & Progressions
-        </Txt>
-        <Txt variant="title">Progressions</Txt>
-        <Txt variant="caption">
-          The movements that power gospel, jazz, and R&B. Learn them in every key.
-        </Txt>
-      </View>
+      <Card accent={categoryColors.gospel} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
+        <ProgressRing
+          size={72}
+          progress={overall}
+          color={categoryColors.gospel}
+          centerLabel={`${Math.round(overall * 100)}`}
+        />
+        <View style={{ flex: 1 }}>
+          <Txt variant="overline" color={categoryColors.gospel}>
+            Skill Tree · Progressions
+          </Txt>
+          <Txt variant="heading">{mastered} / {PROGRESSIONS.length} mastered</Txt>
+          <Txt variant="caption" color={colors.mist}>
+            Gospel, jazz & R&B movements — including tritone subs. Learn them in every key.
+          </Txt>
+        </View>
+      </Card>
 
-      {PROGRESSIONS.map((prog) => {
-        const accent = categoryColors[prog.category];
-        return (
-          <Card
-            key={prog.id}
-            accent={accent}
-            onPress={() => navigation.navigate('ProgressionDetail', { progressionId: prog.id, key: 'C' })}
-          >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Pill label={prog.category.toUpperCase()} color={accent} />
-              <Pill label={`+${prog.xp} XP`} color={colors.gold} />
-            </View>
-            <Txt variant="heading" style={{ marginTop: spacing.sm }}>
-              {prog.label}
-            </Txt>
-            <Txt variant="subheading" color={accent}>
-              {prog.numerals}
-            </Txt>
-            <Txt variant="caption" style={{ marginTop: 4 }}>
-              {prog.description}
-            </Txt>
-          </Card>
-        );
-      })}
+      <SkillTree
+        nodes={nodes}
+        onPressNode={(node) => navigation.navigate('ProgressionDetail', { progressionId: node.id, key: 'C' })}
+      />
     </Screen>
   );
 }
