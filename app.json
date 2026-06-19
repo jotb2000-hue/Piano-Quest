@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Piano Quest",
+    "slug": "piano-quest",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "pianoquest",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0B0B0F",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#0B0B0F"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.pianoquest.app",
+      "infoPlist": {
+        "UIBackgroundModes": ["audio"]
+      }
+    },
+    "android": {
+      "package": "com.pianoquest.app"
+    },
+    "plugins": ["expo-av"],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
